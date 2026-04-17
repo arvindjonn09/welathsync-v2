@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Wealthsync</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <h1>Wealthsync</h1>
+        <p id="sessionSummary">Not signed in</p>
+      </div>
+      <nav class="tabs">
+        <button class="tab-button" data-view="userView" type="button">User</button>
+        <button class="tab-button" data-view="adminView" type="button">Admin</button>
+      </nav>
+      <button id="resetStateButton" class="secondary" type="button">Reset local state</button>
+    </header>
+
+    <main>
+      <section id="userView" class="view">
+        <section class="hero-band">
+          <div>
+            <h2>Dashboard</h2>
+            <p>Quick view for the current joint workspace.</p>
+          </div>
+          <button id="refreshDataButton" type="button">Refresh</button>
+        </section>
+
+        <div class="layout">
+          <section class="panel" id="authPanel">
+            <h2>Signup / Login</h2>
+            <form id="authForm">
+              <label>Email <input name="email" type="email" required value="alice@example.com"></label>
+              <label>Name <input name="displayName" required value="Alice"></label>
+              <button type="submit">Continue</button>
+            </form>
+          </section>
+
+          <section class="panel" id="accountPanel">
+            <h2>Joint Account</h2>
+            <form id="workspaceForm">
+              <label>Workspace name <input name="name" required value="Alice and Partner"></label>
+              <label>Base currency <input name="baseCurrency" maxlength="3" required value="AUD"></label>
+              <button type="submit">Create joint workspace</button>
+            </form>
+            <form id="inviteForm">
+              <label>Partner email <input name="email" type="email" required value="bob@example.com"></label>
+              <button type="submit">Invite partner</button>
+            </form>
+            <form id="acceptInviteForm">
+              <label>Partner name <input name="displayName" required value="Bob"></label>
+              <label>Invite token <input name="tokenHash" required></label>
+              <button type="submit">Accept invite as partner</button>
+            </form>
+          </section>
+
+          <section class="panel dashboard-card">
+            <h2>Quick View</h2>
+            <div id="dashboardSummary" class="summary cards"></div>
+            <div id="dashboardActions" class="summary"></div>
+          </section>
+
+          <section class="panel" id="debtsPanel">
+            <h2>Debts</h2>
+            <form id="debtForm" class="compact-form">
+              <label>Name <input name="name" required value="Visa"></label>
+              <label>Type
+                <select name="type">
+                  <option>CREDIT_CARD</option><option>PERSONAL_LOAN</option><option>HOME_LOAN</option><option>STUDENT_LOAN</option><option>AUTO_LOAN</option><option>OTHER</option>
+                </select>
+              </label>
+              <label>Visibility
+                <select name="visibilityScope"><option>SHARED</option><option>PERSONAL</option></select>
+              </label>
+              <label>Currency <input name="originalCurrency" maxlength="3" required value="USD"></label>
+              <label>Original principal <input name="originalPrincipal" type="number" min="0" step="0.01" required value="5000"></label>
+              <label>Current balance <input name="currentBalanceOriginal" type="number" min="0" step="0.01" required value="4500"></label>
+              <label>Annual interest % <input name="annualInterestRate" type="number" min="0" step="0.01" required value="18.9"></label>
+              <label>Minimum payment <input name="minimumPaymentOriginal" type="number" min="0" step="0.01" value="150"></label>
+              <button type="submit">Add debt</button>
+            </form>
+            <div id="debtsList" class="list"></div>
+          </section>
+
+          <section class="panel" id="debtDetailPanel">
+            <h2>Debt Detail</h2>
+            <form id="calculationForm">
+              <label>Debt <select name="debtId" required></select></label>
+              <label>Monthly payment <input name="monthlyPaymentOriginal" type="number" min="0" step="0.01" required value="500"></label>
+              <label>Extra payment <input name="extraPaymentOriginal" type="number" min="0" step="0.01" value="50"></label>
+              <button type="submit">Calculate</button>
+            </form>
+            <div id="calculationResult" class="item"></div>
+          </section>
+
+          <section class="panel" id="planningPanel">
+            <h2>Payment Planning</h2>
+            <form id="cycleForm">
+              <label>Cycle name <input name="name" required value="Current cycle"></label>
+              <label>Starts <input name="startsAt" type="date" required></label>
+              <label>Ends <input name="endsAt" type="date" required></label>
+              <button type="submit">Get/create cycle</button>
+            </form>
+            <form id="planForm">
+              <label>Debt <select name="debtId" required></select></label>
+              <label>Planned amount <input name="plannedAmountOriginal" type="number" min="0" step="0.01" required value="600"></label>
+              <button type="submit">Save plan</button>
+            </form>
+            <button id="markPaidButton" type="button">Mark current cycle paid</button>
+            <div id="planningSummary" class="summary"></div>
+          </section>
+
+          <section class="panel" id="investmentsPanel">
+            <h2>Investments</h2>
+            <form id="investmentForm" class="compact-form">
+              <label>Name <input name="name" required value="Global ETF"></label>
+              <label>Type
+                <select name="type"><option>ETF</option><option>CASH</option><option>STOCK</option><option>MANAGED_FUND</option><option>CRYPTO</option><option>PROPERTY</option><option>RETIREMENT</option><option>OTHER</option></select>
+              </label>
+              <label>Visibility <select name="visibilityScope"><option>SHARED</option><option>PERSONAL</option></select></label>
+              <label>Currency <input name="originalCurrency" maxlength="3" required value="EUR"></label>
+              <label>Current value <input name="currentValueOriginal" type="number" min="0" step="0.01" required value="10000"></label>
+              <button type="submit">Add investment</button>
+            </form>
+            <form id="investmentValueForm">
+              <label>Investment <select name="investmentId" required></select></label>
+              <label>Updated value <input name="currentValueOriginal" type="number" min="0" step="0.01" required value="11000"></label>
+              <button type="submit">Update value</button>
+            </form>
+            <div id="investmentsList" class="list"></div>
+          </section>
+
+          <section class="panel" id="insightsPanel">
+            <h2>Insights</h2>
+            <button id="refreshInsightsButton" type="button">Refresh insights</button>
+            <div id="topActionsList" class="list"></div>
+            <div id="netPositionGraph" class="mini-graph"></div>
+            <div id="insightSummaries" class="summary"></div>
+          </section>
+
+          <section class="panel" id="settingsPanel">
+            <h2>Settings</h2>
+            <div id="settingsSummary" class="summary"></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="adminView" class="view hidden">
+        <section class="hero-band">
+          <div>
+            <h2>Admin Console</h2>
+            <p>Operational view with limited finance detail by default.</p>
+          </div>
+          <button id="refreshAdminButton" type="button">Refresh admin</button>
+        </section>
+        <div class="layout">
+          <section class="panel"><h2>Overview</h2><div id="adminOverview" class="summary cards"></div></section>
+          <section class="panel"><h2>Users</h2><div class="toolbar"><input id="adminUserSearch" placeholder="Search users"><select id="adminUserStatus"><option value="">Any status</option><option>ACTIVE</option><option>LOCKED</option><option>DELETED</option></select></div><div id="adminUsers" class="table-wrap"></div></section>
+          <section class="panel"><h2>Joint Accounts</h2><div class="toolbar"><input id="adminWorkspaceSearch" placeholder="Search accounts"><select id="adminWorkspaceStatus"><option value="">Any status</option><option>ACTIVE</option><option>ARCHIVED</option></select></div><div id="adminJointAccounts" class="table-wrap"></div></section>
+          <section class="panel"><h2>Reminders</h2><div id="adminReminders" class="table-wrap"></div></section>
+          <section class="panel"><h2>Support Inbox</h2><div id="adminSupport" class="table-wrap"></div></section>
+          <section class="panel"><h2>FX Monitor</h2><div id="adminFx" class="table-wrap"></div></section>
+          <section class="panel"><h2>Audit Logs</h2><div id="adminAuditLogs" class="table-wrap"></div></section>
+          <section class="panel"><h2>Admin Settings</h2><div id="adminSettings" class="summary"></div></section>
+        </div>
+      </section>
+
+      <section class="panel activity-panel">
+        <h2>Activity</h2>
+        <pre id="activityLog"></pre>
+      </section>
+    </main>
+
+    <button id="supportButton" class="support-fab" type="button">Support</button>
+    <dialog id="supportDialog">
+      <form id="supportForm" method="dialog">
+        <h2>Support</h2>
+        <label>Subject <input name="subject" required value="Question about payment split"></label>
+        <label>Message <textarea name="body" required>Can you help explain the current payment plan?</textarea></label>
+        <div class="modal-actions">
+          <button value="cancel" class="secondary" type="button" id="closeSupportButton">Cancel</button>
+          <button type="submit">Send</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="confirmDialog">
+      <form id="confirmForm" method="dialog">
+        <h2>Confirm action</h2>
+        <p id="confirmMessage"></p>
+        <label>Confirmation <input id="confirmInput" required></label>
+        <div class="modal-actions">
+          <button value="cancel" class="secondary" type="button" id="cancelConfirmButton">Cancel</button>
+          <button type="submit">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

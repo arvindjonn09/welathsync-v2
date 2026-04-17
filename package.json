@@ -1,0 +1,26 @@
+{
+  "name": "wealthsync-v2",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "phase:a:verify": "node scripts/verify-phase-a.mjs",
+    "phase:b:verify": "node scripts/verify-phase-b.mjs",
+    "phase:b5:verify": "node scripts/verify-phase-b5.mjs",
+    "phase:c:verify": "node scripts/verify-phase-c.mjs",
+    "phase:c5:verify": "node scripts/verify-phase-c5.mjs",
+    "phase:d:verify": "node scripts/verify-phase-d.mjs",
+    "phase:e:verify": "node scripts/verify-phase-e.mjs",
+    "phase:f:verify": "node scripts/verify-phase-f.mjs",
+    "dev": "node src/server.mjs",
+    "start": "node src/server.mjs",
+    "prisma:validate": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.0.0"
+  },
+  "devDependencies": {
+    "prisma": "^6.0.0",
+    "typescript": "^5.7.0"
+  }
+}

@@ -1,0 +1,654 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider     = "sqlite"
+  url          = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  DELETED
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+  APPLE
+}
+
+enum SessionStatus {
+  ACTIVE
+  REVOKED
+  EXPIRED
+}
+
+enum WorkspaceType {
+  SOLO
+  JOINT
+}
+
+enum WorkspaceStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum WorkspaceMemberRole {
+  OWNER
+  PARTNER
+}
+
+enum WorkspaceMemberStatus {
+  ACTIVE
+  LEFT
+  REMOVED
+}
+
+enum WorkspaceInviteStatus {
+  PENDING
+  ACCEPTED
+  EXPIRED
+  REVOKED
+}
+
+enum VisibilityScope {
+  PERSONAL
+  SHARED
+}
+
+enum AssetAccessMode {
+  OWNER_ONLY
+  UNLOCKED
+}
+
+enum DebtStatus {
+  ACTIVE
+  PAID_OFF
+  ARCHIVED
+}
+
+enum DebtType {
+  CREDIT_CARD
+  PERSONAL_LOAN
+  HOME_LOAN
+  STUDENT_LOAN
+  AUTO_LOAN
+  OTHER
+}
+
+enum InterestType {
+  FIXED
+  VARIABLE
+}
+
+enum PaymentCycleStatus {
+  OPEN
+  PLANNED
+  PAID
+  CLOSED
+}
+
+enum PaymentPlanStatus {
+  DRAFT
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentContributionStatus {
+  PLANNED
+  PAID
+  WAIVED
+}
+
+enum PaymentEventStatus {
+  RECORDED
+  REVERSED
+}
+
+enum InvestmentStatus {
+  ACTIVE
+  SOLD
+  ARCHIVED
+}
+
+enum InvestmentType {
+  CASH
+  STOCK
+  ETF
+  MANAGED_FUND
+  CRYPTO
+  PROPERTY
+  RETIREMENT
+  OTHER
+}
+
+enum ReminderTargetType {
+  DEBT
+  INVESTMENT
+  PAYMENT_CYCLE
+}
+
+enum ReminderRuleStatus {
+  ACTIVE
+  PAUSED
+  DISABLED
+}
+
+enum ReminderJobStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum ReminderDeliveryStatus {
+  QUEUED
+  SENT
+  FAILED
+  SKIPPED
+}
+
+enum NotificationChannel {
+  EMAIL
+  IN_APP
+  SMS
+}
+
+enum ExchangeRateProvider {
+  MANUAL
+  OPEN_EXCHANGE_RATES
+  EXCHANGE_RATE_HOST
+  OTHER
+}
+
+enum ExchangeRateRefreshStatus {
+  SUCCESS
+  FAILED
+  PARTIAL
+}
+
+enum SupportRequestStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  INVITE_SENT
+  INVITE_ACCEPTED
+  PAYMENT_MARKED_PAID
+  CALCULATION_RUN
+  LOGIN
+  LOGOUT
+}
+
+model User {
+  id                     String                   @id @default(cuid())
+  email                  String                   @unique
+  emailVerifiedAt        DateTime?
+  displayName            String?
+  status                 UserStatus               @default(ACTIVE)
+  activeJointWorkspaceId String?
+  activeJointWorkspace   Workspace?               @relation("ActiveJointWorkspace", fields: [activeJointWorkspaceId], references: [id])
+  authAccounts           AuthAccount[]
+  sessions               AuthSession[]
+  workspaceMemberships   WorkspaceMember[]
+  sentInvites            WorkspaceInvite[]        @relation("InviteSender")
+  acceptedInvites        WorkspaceInvite[]        @relation("InviteAccepter")
+  ownedDebts             Debt[]                   @relation("DebtOwner")
+  ownedInvestments       Investment[]             @relation("InvestmentOwner")
+  paymentContributions   PaymentContribution[]
+  notificationPreference NotificationPreference?
+  supportRequests        SupportRequest[]
+  supportNotes           SupportNote[]
+  auditLogs              AuditLog[]
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+
+  @@index([activeJointWorkspaceId])
+}
+
+model AuthAccount {
+  id                String       @id @default(cuid())
+  userId            String
+  user              User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          AuthProvider
+  providerAccountId String
+  passwordHash      String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model AuthSession {
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash        String        @unique
+  status           SessionStatus @default(ACTIVE)
+  ipAddress        String?
+  userAgent        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([expiresAt])
+}
+
+model Workspace {
+  id                  String              @id @default(cuid())
+  name                String
+  type                WorkspaceType
+  status              WorkspaceStatus     @default(ACTIVE)
+  baseCurrency        String
+  createdByUserId     String
+  activeForUsers      User[]              @relation("ActiveJointWorkspace")
+  members             WorkspaceMember[]
+  invites             WorkspaceInvite[]
+  debts               Debt[]
+  paymentCycles       PaymentCycle[]
+  investments         Investment[]
+  reminderRules       ReminderRule[]
+  reminderJobs        ReminderJob[]
+  supportRequests     SupportRequest[]
+  auditLogs           AuditLog[]
+  exchangeRefreshLogs ExchangeRateRefreshLog[]
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  @@index([type, status])
+  @@index([createdByUserId])
+}
+
+model WorkspaceMember {
+  id          String                @id @default(cuid())
+  workspaceId String
+  workspace   Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role        WorkspaceMemberRole
+  status      WorkspaceMemberStatus @default(ACTIVE)
+  joinedAt    DateTime              @default(now())
+  leftAt      DateTime?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@unique([workspaceId, userId])
+  @@index([userId, status])
+  @@index([workspaceId, status])
+}
+
+model WorkspaceInvite {
+  id              String                @id @default(cuid())
+  workspaceId     String
+  workspace       Workspace             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  email           String
+  tokenHash       String                @unique
+  status          WorkspaceInviteStatus @default(PENDING)
+  invitedByUserId String
+  invitedBy       User                  @relation("InviteSender", fields: [invitedByUserId], references: [id])
+  acceptedByUserId String?
+  acceptedBy      User?                 @relation("InviteAccepter", fields: [acceptedByUserId], references: [id])
+  expiresAt       DateTime
+  acceptedAt      DateTime?
+  revokedAt       DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([email, status])
+}
+
+model Debt {
+  id                     String                  @id @default(cuid())
+  workspaceId            String
+  workspace              Workspace               @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ownerUserId            String
+  owner                  User                    @relation("DebtOwner", fields: [ownerUserId], references: [id])
+  name                   String
+  type                   DebtType
+  status                 DebtStatus              @default(ACTIVE)
+  visibilityScope        VisibilityScope
+  accessMode             AssetAccessMode         @default(OWNER_ONLY)
+  originalCurrency       String
+  baseCurrency           String
+  originalPrincipal      Decimal
+  currentBalanceOriginal Decimal
+  currentBalanceBase     Decimal
+  annualInterestRate     Decimal
+  interestType           InterestType            @default(FIXED)
+  minimumPaymentOriginal Decimal?
+  dueDayOfMonth          Int?
+  nextDueDate            DateTime?
+  calculations           DebtCalculationResult[]
+  extraPayments          DebtExtraPayment[]
+  paymentPlans           PaymentPlan[]
+  paymentEvents          PaymentEvent[]
+  reminderRules          ReminderRule[]
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([ownerUserId])
+  @@index([visibilityScope, accessMode])
+}
+
+model DebtCalculationResult {
+  id                         String   @id @default(cuid())
+  debtId                     String
+  debt                       Debt     @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  calculatedByUserId         String?
+  inputSnapshot              Json
+  monthsToPayoff             Int
+  totalInterestOriginal      Decimal
+  totalInterestBase          Decimal
+  payoffDate                 DateTime?
+  recommendedExtraOriginal   Decimal?
+  generatedSchedule          Json?
+  createdAt                  DateTime @default(now())
+
+  @@index([debtId, createdAt])
+}
+
+model DebtExtraPayment {
+  id             String   @id @default(cuid())
+  debtId         String
+  debt           Debt     @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  amountOriginal Decimal
+  amountBase     Decimal
+  currency       String
+  scheduledFor   DateTime
+  note           String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([debtId, scheduledFor])
+}
+
+model PaymentCycle {
+  id          String             @id @default(cuid())
+  workspaceId String
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  name        String
+  startsAt    DateTime
+  endsAt      DateTime
+  dueAt       DateTime?
+  status      PaymentCycleStatus @default(OPEN)
+  plans       PaymentPlan[]
+  events      PaymentEvent[]
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@unique([workspaceId, startsAt, endsAt])
+  @@index([workspaceId, status])
+}
+
+model PaymentPlan {
+  id              String                  @id @default(cuid())
+  workspaceId     String
+  cycleId         String
+  cycle           PaymentCycle            @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  debtId          String
+  debt            Debt                    @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  status          PaymentPlanStatus       @default(DRAFT)
+  plannedAmountOriginal Decimal
+  plannedAmountBase     Decimal
+  currency        String
+  contributions   PaymentContribution[]
+  events          PaymentEvent[]
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@unique([cycleId, debtId])
+  @@index([workspaceId, status])
+}
+
+model PaymentContribution {
+  id            String                    @id @default(cuid())
+  paymentPlanId String
+  paymentPlan   PaymentPlan               @relation(fields: [paymentPlanId], references: [id], onDelete: Cascade)
+  userId        String
+  user          User                      @relation(fields: [userId], references: [id])
+  amountBase    Decimal
+  percentShare  Decimal?
+  status        PaymentContributionStatus @default(PLANNED)
+  paidAt        DateTime?
+  createdAt     DateTime                  @default(now())
+  updatedAt     DateTime                  @updatedAt
+
+  @@unique([paymentPlanId, userId])
+  @@index([userId, status])
+}
+
+model PaymentEvent {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  cycleId        String
+  cycle          PaymentCycle        @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  debtId         String
+  debt           Debt                @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  paymentPlanId  String?
+  paymentPlan    PaymentPlan?        @relation(fields: [paymentPlanId], references: [id])
+  paidByUserId   String?
+  amountOriginal Decimal
+  amountBase     Decimal
+  currency       String
+  paidAt         DateTime
+  status         PaymentEventStatus  @default(RECORDED)
+  externalRef    String?
+  note           String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([workspaceId, paidAt])
+  @@index([cycleId, status])
+  @@index([debtId])
+}
+
+model Investment {
+  id                  String                   @id @default(cuid())
+  workspaceId         String
+  workspace           Workspace                @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ownerUserId         String
+  owner               User                     @relation("InvestmentOwner", fields: [ownerUserId], references: [id])
+  name                String
+  type                InvestmentType
+  status              InvestmentStatus         @default(ACTIVE)
+  visibilityScope     VisibilityScope
+  accessMode          AssetAccessMode          @default(OWNER_ONLY)
+  originalCurrency    String
+  baseCurrency        String
+  currentValueOriginal Decimal
+  currentValueBase     Decimal
+  valueUpdatedAt      DateTime
+  staleAfterDays      Int                      @default(30)
+  history             InvestmentValueHistory[]
+  reminderRules       ReminderRule[]
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([ownerUserId])
+  @@index([valueUpdatedAt])
+}
+
+model InvestmentValueHistory {
+  id                  String     @id @default(cuid())
+  investmentId        String
+  investment          Investment @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  valueOriginal       Decimal
+  valueBase           Decimal
+  originalCurrency    String
+  baseCurrency        String
+  recordedAt          DateTime
+  note                String?
+  createdAt           DateTime   @default(now())
+
+  @@index([investmentId, recordedAt])
+}
+
+model ReminderRule {
+  id             String             @id @default(cuid())
+  workspaceId    String
+  workspace      Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  targetType     ReminderTargetType
+  debtId         String?
+  debt           Debt?              @relation(fields: [debtId], references: [id], onDelete: Cascade)
+  investmentId   String?
+  investment     Investment?        @relation(fields: [investmentId], references: [id], onDelete: Cascade)
+  status         ReminderRuleStatus @default(ACTIVE)
+  channel        NotificationChannel
+  offsetDays     Int
+  nextRunAt      DateTime?
+  jobs           ReminderJob[]
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([workspaceId, targetType, status])
+  @@index([nextRunAt])
+}
+
+model ReminderJob {
+  id           String            @id @default(cuid())
+  workspaceId  String
+  workspace    Workspace         @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  ruleId       String
+  rule         ReminderRule       @relation(fields: [ruleId], references: [id], onDelete: Cascade)
+  status       ReminderJobStatus  @default(PENDING)
+  runAt        DateTime
+  attempts     Int                @default(0)
+  lastError    String?
+  deliveries   ReminderDelivery[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([runAt, status])
+}
+
+model ReminderDelivery {
+  id           String                 @id @default(cuid())
+  jobId        String
+  job          ReminderJob             @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  channel      NotificationChannel
+  recipient    String
+  status       ReminderDeliveryStatus  @default(QUEUED)
+  providerRef  String?
+  errorMessage String?
+  sentAt       DateTime?
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+
+  @@index([jobId, status])
+}
+
+model NotificationPreference {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailEnabled       Boolean  @default(true)
+  inAppEnabled       Boolean  @default(true)
+  smsEnabled         Boolean  @default(false)
+  investmentStaleDays Int     @default(30)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model ExchangeRate {
+  id           String               @id @default(cuid())
+  provider     ExchangeRateProvider
+  baseCurrency String
+  quoteCurrency String
+  rate         Decimal
+  effectiveAt  DateTime
+  createdAt    DateTime             @default(now())
+
+  @@unique([provider, baseCurrency, quoteCurrency, effectiveAt])
+  @@index([baseCurrency, quoteCurrency, effectiveAt])
+}
+
+model ExchangeRateRefreshLog {
+  id            String                    @id @default(cuid())
+  workspaceId   String?
+  workspace     Workspace?                @relation(fields: [workspaceId], references: [id])
+  provider      ExchangeRateProvider
+  status        ExchangeRateRefreshStatus
+  startedAt     DateTime
+  finishedAt    DateTime?
+  ratesFetched  Int                       @default(0)
+  errorMessage  String?
+  createdAt     DateTime                  @default(now())
+
+  @@index([provider, startedAt])
+  @@index([workspaceId])
+}
+
+model SupportRequest {
+  id          String               @id @default(cuid())
+  workspaceId String?
+  workspace   Workspace?            @relation(fields: [workspaceId], references: [id])
+  userId      String
+  user        User                  @relation(fields: [userId], references: [id])
+  subject     String
+  body        String
+  status      SupportRequestStatus  @default(OPEN)
+  priority    SupportPriority       @default(NORMAL)
+  notes       SupportNote[]
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  @@index([workspaceId, status])
+  @@index([userId, status])
+}
+
+model SupportNote {
+  id               String         @id @default(cuid())
+  supportRequestId String
+  supportRequest   SupportRequest @relation(fields: [supportRequestId], references: [id], onDelete: Cascade)
+  authorUserId     String
+  author           User           @relation(fields: [authorUserId], references: [id])
+  body             String
+  isInternal       Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([supportRequestId])
+}
+
+model AuditLog {
+  id            String      @id @default(cuid())
+  workspaceId   String?
+  workspace     Workspace?  @relation(fields: [workspaceId], references: [id])
+  actorUserId   String?
+  actor         User?       @relation(fields: [actorUserId], references: [id])
+  action        AuditAction
+  entityType    String
+  entityId      String
+  before        Json?
+  after         Json?
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([entityType, entityId])
+}
